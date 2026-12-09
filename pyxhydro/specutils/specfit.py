@@ -1000,14 +1000,38 @@ def restore(file: str, path=None, quick=False, verbose=0) -> SpecFit:
     # Flagging the output as restored
     result._isRestored = True
 
-    # Setting fitResult
+    # Setting fitResult using specific method for consistency
+    result.fitResult = restore_fitresult(file)
+
+    # Setting free/fixed parameters in model attributes (will make fitDone property work correctly)
+    free_pars = tuple(hdulist[1].data['FREE'])
+    for index in range(result.model.nParameters):
+        result.model(result.model.startParIndex + index).frozen = not free_pars[index]
+
+    # Setting fitPoints
+    result.fitPoints = restore_fitpoints(file)
+
+    xsp.Xset.chatter = __savedChatter
+    del __savedChatter
+
+    return result
+
+
+def restore_fitresult(file: str) -> dict:
+    """
+    Restores a fitResult dictionary (fitResult attribute of SpecFit object) previously saved in a file with the save
+    method.
+    :param file: (str) The saved file.
+    :return: (dict) The restored fitResult dictionary.
+    """
+    hdulist = fits.open(file)
+    h0 = hdulist[0].header
     d1 = hdulist[1].data
-    free_pars = tuple(d1['FREE'])
-    result.fitResult = {
+    result = {
         "parnames": tuple(d1['PARNAME']),
         "units": tuple(d1['UNITS']),
         "values": tuple(d1['VALUES']),
-        "free": free_pars,
+        "free": tuple(d1['FREE']),
         "sigma": tuple(d1['SIGMA']),
         "error_flags": tuple(d1['ERRFLAGS']),
         "statistic": h0.get('STAT'),
@@ -1021,13 +1045,19 @@ def restore(file: str, path=None, quick=False, verbose=0) -> SpecFit:
         "apecroot": h0.get('APECROOT')
     }
 
-    # Setting free/fixed parameters in model attributes (will make fitDone property work correctly)
-    for index in range(result.model.nParameters):
-        result.model(result.model.startParIndex + index).frozen = not free_pars[index]
+    return result
 
-    # Setting fitPoints
+
+def restore_fitpoints(file: str) -> dict:
+    """
+    Restores a fitPoints dictionary (fitPoints attribute of SpecFit object) previously saved in a file with the save
+    method.
+    :param file: (str) The saved file.
+    :return: (dict) The restored fitPoints dictionary.
+    """
+    hdulist = fits.open(file)
     d3 = hdulist[3].data
-    result.fitPoints = {
+    result = {
         "energy": d3['ENERGY'],  # [keV]
         "spectrum": d3['SPECTRUM'],  # cts/s/keV [keV]
         "sigma": d3['SIGMA'],
@@ -1036,8 +1066,5 @@ def restore(file: str, path=None, quick=False, verbose=0) -> SpecFit:
         "dEne": d3['D_ENERGY'],  # [keV]
         "noticed": d3['NOTICED']
     }
-
-    xsp.Xset.chatter = __savedChatter
-    del __savedChatter
 
     return result
