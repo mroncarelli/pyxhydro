@@ -22,15 +22,18 @@ of your default environment configuration, so you should put them in your ~/.csh
 files.
 1) Set up the `SIXTE` environment variable, pointing to the folder where Sixte is installed: this should have already 
 been done during the installation of Sixte
-2) Include the PyXspec library in your Python path: this should be located in the `lib/python` subfolder of your 
+2) Set up the `PYXH_SIXTE_CONFIG` environment variable, pointing to your instrument configuration file (optional, see 
+the description in [Instruments configuration](#Instruments-configuration))
+3) Include the PyXspec library in your Python path: this should be located in the `lib/python` subfolder of your 
 `HEASoft` packages folder (necessary for the installation of Xspec), pointed by the `HEADAS` environment variable 
 during the installation of Xspec
-3) For easier use, you can also include this folder in your Python path, to allow `import pyxhydro` directly from your 
+4) For easier use, you can also include this folder in your Python path, to allow `import pyxhydro` directly from your 
 Python scripts
 
 If you use Bourne shell variants (bash/sh/zsh) these are the commands:
 ```
 export SIXTE=/path/to/Sixte/folder
+export PYXH_SIXTE_CONFIG=/path/to/your_sixte_instruments_config.json  # (optional)
 export PYTHONPATH=$HEADAS/lib/python:$PYTHONPATH
 export PYTHONPATH=this_folder:$PYTHONPATH  # (optional)
 ```
@@ -38,6 +41,7 @@ export PYTHONPATH=this_folder:$PYTHONPATH  # (optional)
 In C-shell variants (tcsh/csh):
 ```
 setenv SIXTE /path/to/Sixte/folder
+setenv PYXH_SIXTE_CONFIG /path/to/your_sixte_instruments_config.json  # (optional)
 setenv PYTHONPATH $HEADAS/lib/python:$PYTHONPATH
 setenv PYTHONPATH this_folder:$PYTHONPATH  # (optional)
 ```
@@ -52,8 +56,11 @@ ok. If an error occurs, please, [submit an issue]
 (https://github.com/mroncarelli/pyxhydro/issues) including the error message and some detail.
 
 ## Instruments configuration
-In order to use the Sixte instruments directly with PyXHydro you need to set them up in the `sixte_instruments.json` 
-file. Each instrument should be a JSON object like this one
+In order to use the Sixte instruments directly with PyXHydro it is recommended to configure the instrument setup file 
+and set the `PYXH_SIXTE_CONFIG` environment variable with the file name (see 
+[Environment configuration](#Environment-configuration))). If this is not done, `PyXHydro` will use the 
+`sixte_instruments.json` file in this folder. The file should follow the JSON syntax, where each 
+instrument is described as a JSON object like this one
 ```
   {
     "name": "instrument_name",
@@ -67,7 +74,7 @@ of the file itself. Keep in mind that Sixte requires the instruments to be place
 `$SIXTE/share/sixte/instruments` folder, so this is the place where you have to look for these info. More instruments 
 should be listed one after the other, as a JSON array, keeping the `[]` at the beginning/end of the file. Some 
 instruments are already set up in the `sixte_instruments.json` file, including the `xrism-resolve-test` fake instrument 
-mentioned above, and they should work if you have downloaded the corresponding files. 
+mentioned above, and they should work if you have downloaded the corresponding Sixte instrument files.
 
 Configuring*eRosita* requires the additional attribute `"special": "erosita"`, and the 7 .xml files corresponding to 
 the different telescope modules listed in the `xml` attribute, comma separated. For the survey mode the `attitude` 

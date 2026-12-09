@@ -2,7 +2,17 @@ import os
 import warnings
 
 # SIXTE instruments configuration file
-instrumentsConfigFile = os.path.join(os.path.dirname(__file__), '../../sixte_instruments.json')
+instrumentsConfigFileTest = os.path.join(os.path.dirname(__file__), '../../sixte_instruments.json')
+if os.environ.get("PYTEST_VERSION") is None:
+    # Normal run: checks if the PYXH_SIXTE_CONFIG is set, otherwise uses default (test) configuration file
+    instrumentsConfigFile = os.environ.get("PYXH_SIXTE_CONFIG")
+    if instrumentsConfigFile is None:
+        warnings.warn("PYXH_SIXTE_CONFIG environment variable not configured: using default instruments configuration "
+                      "file")
+        instrumentsConfigFile = instrumentsConfigFileTest
+else:
+    # Test run: uses test configuration file
+    instrumentsConfigFile = instrumentsConfigFileTest
 
 # SIXTE instruments parent directory
 instrumentsDir = os.environ.get('SIXTE') + '/share/sixte/instruments'
