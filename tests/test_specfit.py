@@ -7,11 +7,12 @@ import xspec as xsp
 
 from .fitstestutils import assert_hdu_list_matches_reference
 from .specfittestutils import (assert_specfit_has_no_error_flags, assert_fit_results_within_error,
-                               assert_specfit_has_coherent_properties)
+                               assert_specfit_has_coherent_properties, assert_dict_equal)
 from .__shared import (inputDir, testInstrumentName, spectrumApec, spectrumBapec, spectrumApecNoStat,
                        spectrumBapecNoStat, specFitReferenceFile, clear_file)
 
-from pyxhydro.specutils.specfit import SpecFit
+from pyxhydro.specutils.specfit import (SpecFit, restore, read_fitresult, read_fitpoints, read_covariance_matrix,
+                                        read_correlation_matrix)
 from pyxhydro import sixte
 
 bapecSpecFitFile = inputDir + "bapec_specfit_created_for_test.spf"
@@ -32,6 +33,7 @@ if os.path.isfile(bapecSpecFitFile):
     os.remove(bapecSpecFitFile)
 specFitBapec.save(bapecSpecFitFile, overwrite=True)
 
+referenceSpFit = restore(specFitReferenceFile, quick=True, verbose=0)
 
 def fit_test(spectrum: str, model: str, start: tuple, method: str, reference: tuple, tolerance: float):
     """
@@ -191,8 +193,47 @@ def test_specfit_file_has_been_created_and_matches_reference():
     os.remove(bapecSpecFitFile)
 
 
+def test_read_fitresult_method_matches_with_attribute_from_restore():
+    """
+    The output of the read_fitresult method should match the attribute of the SpecFit object restored with the restore
+    method.
+    """
+    fit_result = read_fitresult(specFitReferenceFile)
+    assert_dict_equal(fit_result, referenceSpFit.fitResult)
+
+
+def test_read_fitpoints_method_matches_with_attribute_from_restore():
+    """
+    The output of the read_fitpoints method should match the attribute of the SpecFit object restored with the restore
+    method.
+    """
+    fit_points = read_fitpoints(specFitReferenceFile)
+    assert_dict_equal(fit_points, referenceSpFit.fitPoints)
+
+
+def test_read_covariance_matrix_matches_with_attribute_from_restore():
+    """
+    The outputs of the read_covariance_matrix method should match the attributes of the SpecFit object restored with
+    the restore method.
+    """
+    covariance_matrix, valid_pars = read_covariance_matrix(specFitReferenceFile)
+    assert valid_pars == referenceSpFit.validParNames
+    assert np.array_equal(covariance_matrix, referenceSpFit.covariance_matrix())
+
+
+def test_read_correlation_matrix_matches_with_attribute_from_restore():
+    """
+    The outputs of the read_correlation_matrix method should match the attributes of the SpecFit object restored with
+    the restore method.
+    """
+    correlation_matrix, valid_pars = read_correlation_matrix(specFitReferenceFile)
+    assert valid_pars == referenceSpFit.validParNames
+    assert np.array_equal(correlation_matrix, referenceSpFit.correlation_matrix())
+
+
 @pytest.fixture(scope="module", autouse=True)
 def on_end_module():
     yield
+    referenceSpFit.clear()
     specFitBapec.clear()
     clear_file(bapecSpecFitFile)

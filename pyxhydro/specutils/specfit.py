@@ -1001,7 +1001,7 @@ def restore(file: str, path=None, quick=False, verbose=0) -> SpecFit:
     result._isRestored = True
 
     # Setting fitResult using specific method for consistency
-    result.fitResult = restore_fitresult(file)
+    result.fitResult = read_fitresult(file)
 
     # Setting free/fixed parameters in model attributes (will make fitDone property work correctly)
     free_pars = tuple(hdulist[1].data['FREE'])
@@ -1009,7 +1009,7 @@ def restore(file: str, path=None, quick=False, verbose=0) -> SpecFit:
         result.model(result.model.startParIndex + index).frozen = not free_pars[index]
 
     # Setting fitPoints
-    result.fitPoints = restore_fitpoints(file)
+    result.fitPoints = read_fitpoints(file)
 
     xsp.Xset.chatter = __savedChatter
     del __savedChatter
@@ -1017,9 +1017,9 @@ def restore(file: str, path=None, quick=False, verbose=0) -> SpecFit:
     return result
 
 
-def restore_fitresult(file: str) -> dict:
+def read_fitresult(file: str) -> dict:
     """
-    Restores a fitResult dictionary (fitResult attribute of SpecFit object) previously saved in a file with the save
+    Reads a fitResult dictionary (fitResult attribute of SpecFit object) previously saved in a file with the save
     method.
     :param file: (str) The saved file.
     :return: (dict) The restored fitResult dictionary.
@@ -1048,10 +1048,9 @@ def restore_fitresult(file: str) -> dict:
     return result
 
 
-def restore_fitpoints(file: str) -> dict:
+def read_fitpoints(file: str) -> dict:
     """
-    Restores a fitPoints dictionary (fitPoints attribute of SpecFit object) previously saved in a file with the save
-    method.
+    Reads a fitPoints dictionary (fitPoints attribute of SpecFit object) from a file created with the save method.
     :param file: (str) The saved file.
     :return: (dict) The restored fitPoints dictionary.
     """
@@ -1068,3 +1067,58 @@ def restore_fitpoints(file: str) -> dict:
     }
 
     return result
+
+
+def __read_valid_parnames(fit_result: dict) -> tuple:
+    result = []
+    for index, par in enumerate(fit_result['parnames']):
+        if fit_result["free"][index] and fit_result["error_flags"][index][0] == 'F':
+            result.append(par)
+    return tuple(result)
+
+
+def read_covariance_matrix(file: str) -> tuple:
+    """
+    Reads the covariance matrix from a file created with the save method.
+    :param file: (str) The saved file.
+    :return: (2D array, tuple) The covariance matrix and a tuple with the parameter names
+    """
+    # Creating covariance matrix
+    fitResult = read_fitresult(file)
+    validParNames = __read_valid_parnames(fitResult)
+    nValid = len(validParNames)
+
+    cov_matrix = np.ndarray([nValid, nValid])
+
+    # Filling diagonal and lower part
+    index = 0
+    for i in range(nValid):
+        for j in range(i + 1):
+            cov_matrix[i, j] = fitResult["covariance"][index]
+            index += 1
+    # Filling upper part
+    for i in range(nValid):
+        for j in range(i + 1, nValid):
+            cov_matrix[i, j] = cov_matrix[j, i]
+
+    return cov_matrix, validParNames
+
+
+def read_correlation_matrix(file: str) -> tuple:
+    """
+    Reads the correlation matrix from a file created with the save method.
+    :param file: (str) The saved file.
+    :return: (2D array, tuple) The correlation matrix and a tuple with the parameter names
+    """
+    # Creating covariance matrix
+    fitResult = read_fitresult(file)
+    valid_inds = []
+    for index, (free, error_flags) in enumerate(zip(fitResult["free"], fitResult["error_flags"])):
+        if free and error_flags[0] == 'F':
+            valid_inds.append(index)
+    corr_matrix, validParNames= read_covariance_matrix(file)
+    if corr_matrix is not None:
+        for i, j in np.ndindex(corr_matrix.shape):
+            corr_matrix[i, j] /= fitResult["sigma"][valid_inds[i]] * fitResult["sigma"][valid_inds[j]]
+
+    return corr_matrix, validParNames

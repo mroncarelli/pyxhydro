@@ -3,6 +3,7 @@ Set of methods useful to compare SpecFit instances
 """
 import pytest
 import warnings
+import numpy as np
 
 from pyxhydro.specutils.specfit import SpecFit
 
@@ -107,3 +108,18 @@ def assert_specfit_has_no_error_flags(specfit: SpecFit, msg='') -> None:
         warnings.warn("Can not check error flags because the fit has not been run.")
 
     return None
+
+
+def assert_dict_equal(dict1, dict2):
+    """
+    Checks that two dictionaries are equal. Useful to compare some SpecFit attributes that contain numpy arrays.
+    """
+    assert dict1.keys() == dict2.keys(), "Keys do not match"
+
+    for key in dict1:
+        v1, v2 = dict1[key], dict2[key]
+
+        if isinstance(v1, np.ndarray) and isinstance(v2, np.ndarray):
+            assert np.array_equal(v1, v2), "Arrays for key " + key + " do not match"
+        else:
+            assert v1 == v2, "Values for key " + key + " do not match"
